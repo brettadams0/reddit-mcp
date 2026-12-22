@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { redditFetch } from './auth.js';
+import { redditFetch as authorizedFetch } from './auth.js';
 import { json, text } from './shared.js';
 
 const KIND_NAMES = { t1: 'comment', t2: 'account', t3: 'post', t4: 'message', t5: 'subreddit' };
@@ -92,7 +92,7 @@ const TIME = z
 
 export const MAX_MARK_READ_IDS = 100;
 
-export function registerRedditTools(server) {
+export function registerRedditTools(server, redditFetch = authorizedFetch) {
   server.registerTool(
     'reddit_get_me',
     {
@@ -199,12 +199,12 @@ export function registerRedditTools(server) {
       title: 'Submit a post',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       description: 'Creates a real post in a subreddit immediately. No confirmation step.',
-      inputSchema: {
+      inputSchema: z.strictObject({
         subreddit: SUBREDDIT,
         title: z.string().describe('Post title, max 300 characters. Cannot be edited after submission.'),
         text: z.string().optional().describe('Self-post body (markdown). Omit if using url.'),
         url: z.string().url().optional().describe('Link-post URL. Omit if using text.'),
-      },
+      }),
     },
     async ({ subreddit, title, text: body, url }) => {
       const data = await redditFetch('/api/submit', {
