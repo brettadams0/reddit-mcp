@@ -204,7 +204,10 @@ export function registerRedditTools(server, redditFetch = authorizedFetch) {
         title: z.string().describe('Post title, max 300 characters. Cannot be edited after submission.'),
         text: z.string().optional().describe('Self-post body (markdown). Omit if using url.'),
         url: z.string().url().optional().describe('Link-post URL. Omit if using text.'),
-      }),
+      })
+        // This tool submits a url as a link post, and Reddit ignores the text of a
+        // link post, so the body would be lost without an error.
+        .refine(({ text: body, url }) => !(body && url), 'Supply text or url, not both: a link post has no text body.'),
     },
     async ({ subreddit, title, text: body, url }) => {
       const data = await redditFetch('/api/submit', {
@@ -304,10 +307,11 @@ export function registerRedditTools(server, redditFetch = authorizedFetch) {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       description: 'Marks one or more inbox items as read.',
       inputSchema: {
-        // Every array a tool accepts has a length cap. On Zod 3, an array with no
-        // cap records one issue per failing element with no limit, so one oversized
-        // argument can run the server out of memory (GHSA-mrhx-c7xc-m3w5; the fix
-        // is Zod 4 only).
+        // Every array a tool accepts has a length cap. Before Zod 4.6.6, an array
+        // with no cap recorded one issue per failing element with no limit, so one
+        // oversized argument could run the server out of memory
+        // (GHSA-mrhx-c7xc-m3w5). This server uses a fixed Zod; the cap stays as a
+        // second guard.
         ids: z
           .array(z.string())
           .min(1)

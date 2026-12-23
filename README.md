@@ -29,7 +29,7 @@ what you ask it to do.
 
 | Tool | Purpose |
 |---|---|
-| `reddit_submit_post` | Create a new post in a subreddit |
+| `reddit_submit_post` | Create a new text or link post in a subreddit; `text` and `url` together are refused |
 | `reddit_submit_comment` | Reply to a post or comment |
 | `reddit_vote` | Up/down/clear vote on a post or comment |
 | `reddit_send_message` | Send a private message to a user |
