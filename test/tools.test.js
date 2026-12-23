@@ -46,7 +46,7 @@ test('registers all twelve Reddit tools', () => {
   assert.equal(collectTools().size, 12);
 });
 
-test('submitting a post rejects unknown arguments before requesting Reddit', async (t) => {
+test('submitting a post rejects unknown arguments and url with text before requesting Reddit', async (t) => {
   const redditFetch = t.mock.fn(async () => ({ json: { errors: [] } }));
   const server = new McpServer({ name: 'reddit-test', version: VERSION });
   registerRedditTools(server, redditFetch);
@@ -65,17 +65,23 @@ test('submitting a post rejects unknown arguments before requesting Reddit', asy
   const invalid = await client.callTool({ name, arguments: { ...post, link: url } });
   assert.equal(invalid.isError, true);
   assert.match(invalid.content[0].text, /link/);
+  const both = await client.callTool({ name, arguments: { ...post, url, text: 'Example body' } });
+  assert.equal(both.isError, true);
+  assert.match(both.content[0].text, /text or url, not both/);
   assert.equal(redditFetch.mock.callCount(), 0);
 
   const link = await client.callTool({ name, arguments: { ...post, url } });
   assert.ok(!link.isError, link.content[0].text);
   const self = await client.callTool({ name, arguments: { ...post, text: 'Example body' } });
   assert.ok(!self.isError, self.content[0].text);
+  const titleOnly = await client.callTool({ name, arguments: post });
+  assert.ok(!titleOnly.isError, titleOnly.content[0].text);
   assert.deepEqual(redditFetch.mock.calls.map(({ arguments: [path, { method, body }] }) => [
     path, method, body.kind, body.url, body.text,
   ]), [
     ['/api/submit', 'POST', 'link', url, ''],
     ['/api/submit', 'POST', 'self', '', 'Example body'],
+    ['/api/submit', 'POST', 'self', '', ''],
   ]);
 });
 
@@ -334,9 +340,9 @@ test('every request carries a timeout, and a timeout reads as one', async () => 
   }
 });
 
-// GHSA-mrhx-c7xc-m3w5: on Zod 3, an array schema with no length cap records one
-// issue per failing element without limit, so one oversized argument can run
-// the server out of memory. Every array input is capped.
+// GHSA-mrhx-c7xc-m3w5: before Zod 4.6.6, an array schema with no length cap
+// recorded one issue per failing element without limit, so one oversized
+// argument could run the server out of memory. Every array input stays capped.
 
 test(`reddit_mark_read refuses more than ${MAX_MARK_READ_IDS} ids and accepts exactly ${MAX_MARK_READ_IDS}`, () => {
   const { inputSchema } = collectTools().get('reddit_mark_read').config;

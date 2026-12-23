@@ -5,6 +5,13 @@ Notable changes to this server. The format follows
 server's, as reported to clients in `initialize`; the tool surface itself is
 recorded in [`mcp-surface.json`](mcp-surface.json).
 
+## [Unreleased]
+
+### Changed
+
+- `reddit_submit_post` refuses a call with both `text` and `url`. It used to
+  submit a link post, for which Reddit ignores the text.
+
 ## [1.1.0] — 2026-10-16
 
 ### Security
