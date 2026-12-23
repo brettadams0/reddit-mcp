@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 
 import { MAX_MARK_READ_IDS, assertAccepted, registerRedditTools, subredditName, toFullname, username } from '../src/reddit.js';
@@ -41,6 +44,39 @@ function userAgentWith(env) {
 
 test('registers all twelve Reddit tools', () => {
   assert.equal(collectTools().size, 12);
+});
+
+test('submitting a post rejects unknown arguments before requesting Reddit', async (t) => {
+  const redditFetch = t.mock.fn(async () => ({ json: { errors: [] } }));
+  const server = new McpServer({ name: 'reddit-test', version: VERSION });
+  registerRedditTools(server, redditFetch);
+  const client = new Client({ name: 'test', version: '1.0.0' });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  t.after(() => client.close());
+  await server.connect(serverTransport);
+  await client.connect(clientTransport);
+
+  const name = 'reddit_submit_post';
+  const { tools } = await client.listTools();
+  assert.equal(tools.find((tool) => tool.name === name).inputSchema.additionalProperties, false);
+
+  const post = { subreddit: 'example', title: 'Example title' };
+  const url = 'https://example.com/article';
+  const invalid = await client.callTool({ name, arguments: { ...post, link: url } });
+  assert.equal(invalid.isError, true);
+  assert.match(invalid.content[0].text, /link/);
+  assert.equal(redditFetch.mock.callCount(), 0);
+
+  const link = await client.callTool({ name, arguments: { ...post, url } });
+  assert.ok(!link.isError, link.content[0].text);
+  const self = await client.callTool({ name, arguments: { ...post, text: 'Example body' } });
+  assert.ok(!self.isError, self.content[0].text);
+  assert.deepEqual(redditFetch.mock.calls.map(({ arguments: [path, { method, body }] }) => [
+    path, method, body.kind, body.url, body.text,
+  ]), [
+    ['/api/submit', 'POST', 'link', url, ''],
+    ['/api/submit', 'POST', 'self', '', 'Example body'],
+  ]);
 });
 
 test('tool names are unique and namespaced with reddit_', () => {

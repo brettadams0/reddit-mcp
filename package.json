@@ -14,8 +14,8 @@
     "surface:update": "mcp-surface node src/index.js --snapshot mcp-surface.json --update-snapshot"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.1",
-    "zod": "^3.25.76"
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
   },
   "keywords": [
     "mcp",
