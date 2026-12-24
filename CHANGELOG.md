@@ -15,9 +15,10 @@ recorded in [`mcp-surface.json`](mcp-surface.json).
   submit a link post, for which Reddit ignores the text.
 - `reddit_submit_post` rejects arguments it does not define instead of
   ignoring them.
-- The input schemas of the other ten tools no longer carry
-  `additionalProperties: false` in `tools/list`: Zod 4's JSON Schema output omits
-  it. Their code is unchanged.
+- The input schemas of ten tools no longer carry `additionalProperties: false`
+  in `tools/list`, because Zod 4's JSON Schema output omits it.
+  `reddit_submit_post` still carries it, and `reddit_get_me`, which takes no
+  arguments, never did.
 - CI uses `actions/checkout` and `actions/setup-node` v7.
 
 ### Security
