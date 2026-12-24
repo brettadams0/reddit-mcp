@@ -7,10 +7,28 @@ recorded in [`mcp-surface.json`](mcp-surface.json).
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-23
+
 ### Changed
 
 - `reddit_submit_post` refuses a call with both `text` and `url`. It used to
   submit a link post, for which Reddit ignores the text.
+- `reddit_submit_post` rejects arguments it does not define instead of
+  ignoring them.
+- The input schemas of ten tools no longer carry `additionalProperties: false`
+  in `tools/list`, because Zod 4's JSON Schema output omits it.
+  `reddit_submit_post` still carries it, and `reddit_get_me`, which takes no
+  arguments, never did.
+- CI uses `actions/checkout` and `actions/setup-node` v7.
+
+### Security
+
+- `reddit_mark_read` accepts at most 100 `ids`, and a test fails on any array
+  argument without a length cap.
+- Zod is now 4.6.7. Zod 3 could run out of memory validating an oversized array
+  (GHSA-mrhx-c7xc-m3w5), and the fix exists only in Zod 4. The same `npm audit`
+  pass moved the MCP SDK to 1.32.3 and patched `cross-spawn`, `body-parser`,
+  `fast-uri`, `hono` and `@hono/node-server`.
 
 ## [1.1.0] — 2026-10-16
 
@@ -59,5 +77,6 @@ recorded in [`mcp-surface.json`](mcp-surface.json).
 
 First public release: 12 tools, offline tests and CI.
 
-[1.1.0]: https://github.com/brettadams0/reddit-mcp/compare/b0184fb...HEAD
+[1.2.0]: https://github.com/brettadams0/reddit-mcp/compare/0944987...v1.2.0
+[1.1.0]: https://github.com/brettadams0/reddit-mcp/compare/b0184fb...0944987
 [1.0.0]: https://github.com/brettadams0/reddit-mcp/tree/b0184fb
