@@ -7,6 +7,11 @@ recorded in [`mcp-surface.json`](mcp-surface.json).
 
 ## [Unreleased]
 
+### Changed
+
+- `reddit_submit_post` accepts only `http` and `https` URLs for a link post. It
+  accepted any scheme, such as `ftp:`, `file:` or `javascript:`.
+
 ## [1.2.0] — 2026-12-23
 
 ### Changed
