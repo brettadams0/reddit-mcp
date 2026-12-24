@@ -85,6 +85,31 @@ test('submitting a post rejects unknown arguments and url with text before reque
   ]);
 });
 
+test('submitting a link post accepts only http and https URLs', async (t) => {
+  const redditFetch = t.mock.fn(async () => ({ json: { errors: [] } }));
+  const server = new McpServer({ name: 'reddit-test', version: VERSION });
+  registerRedditTools(server, redditFetch);
+  const client = new Client({ name: 'test', version: '1.0.0' });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  t.after(() => client.close());
+  await server.connect(serverTransport);
+  await client.connect(clientTransport);
+
+  const post = { subreddit: 'example', title: 'Example title' };
+  for (const url of ['ftp://example.com/file', 'javascript:alert(1)', 'file:///etc/passwd', 'data:text/html,hi', 'example.com/article']) {
+    const result = await client.callTool({ name: 'reddit_submit_post', arguments: { ...post, url } });
+    assert.equal(result.isError, true, `accepted ${url}`);
+    assert.match(result.content[0].text, /http or https/);
+  }
+  assert.equal(redditFetch.mock.callCount(), 0);
+
+  for (const url of ['http://example.com/a', 'https://example.com/a?b=1#c', 'HTTPS://example.com/']) {
+    const result = await client.callTool({ name: 'reddit_submit_post', arguments: { ...post, url } });
+    assert.ok(!result.isError, `${url}: ${result.content[0].text}`);
+  }
+  assert.equal(redditFetch.mock.callCount(), 3);
+});
+
 test('tool names are unique and namespaced with reddit_', () => {
   const names = [...collectTools().keys()];
   assert.equal(new Set(names).size, names.length, 'duplicate tool name');

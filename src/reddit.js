@@ -203,7 +203,7 @@ export function registerRedditTools(server, redditFetch = authorizedFetch) {
         subreddit: SUBREDDIT,
         title: z.string().describe('Post title, max 300 characters. Cannot be edited after submission.'),
         text: z.string().optional().describe('Self-post body (markdown). Omit if using url.'),
-        url: z.string().url().optional().describe('Link-post URL. Omit if using text.'),
+        url: z.url({ protocol: /^https?$/, error: 'url must be an http or https URL.' }).optional().describe('Link-post URL. Omit if using text.'),
       })
         // This tool submits a url as a link post, and Reddit ignores the text of a
         // link post, so the body would be lost without an error.
